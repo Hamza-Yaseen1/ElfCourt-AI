@@ -1,0 +1,70 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Project context loaded into every session. AGENTS.md is also auto-detected.
+  "instructions": ["AGENTS.md", "PROJECT.md", "DESIGN.md", "API.md"],
+
+  // Named alias for the version-matched Next.js docs bundled with the install.
+  "references": {
+    "next-docs": {
+      "path": "./node_modules/next/dist/docs",
+      "description": "Version-matched Next.js 16 documentation. Read before using Next.js APIs or conventions."
+    }
+  },
+
+  // Keep syntax/type feedback on; opencode auto-detects the Next.js/TS setup.
+  "formatter": true,
+  "lsp": true,
+
+  "permission": {
+    "edit": "allow",
+    "bash": {
+      // Default: ask before running anything not explicitly allowed below.
+      "*": "ask",
+
+      // Safe, common project commands.
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git branch*": "allow",
+      "git show*": "allow",
+      "npm run lint*": "allow",
+      "npm run build*": "allow",
+      "npm run dev*": "allow",
+      "npm run start*": "allow",
+      "npm install*": "allow",
+      "npm ci*": "allow",
+      "npx next *": "allow",
+      "npx tsc *": "allow",
+      "npx shadcn@latest *": "allow",
+
+      // Human-in-the-loop for history-changing or deploy actions.
+      "git commit*": "ask",
+      "git push*": "ask",
+      "vercel *": "ask",
+
+      // Hard stops for destructive commands.
+      "rm -rf *": "deny",
+      "Remove-Item -Recurse *": "deny",
+      "git push --force*": "deny",
+      "git reset --hard*": "deny"
+    }
+  },
+
+  // Small, repeatable verification command available in every session.
+  "command": {
+    "check": {
+      "description": "Run lint and TypeScript checks for the current change",
+      "template": "Run `npm run lint` and `npx tsc --noEmit`. Fix any errors introduced by the current change, then summarize what passed and what you could not verify."
+    }
+  }
+
+  // Optional: browser-driven UI checks. Uncomment after installing Playwright.
+  // "mcp": {
+  //   "playwright": {
+  //     "type": "local",
+  //     "command": ["npx", "-y", "@playwright/mcp"],
+  //     "enabled": true
+  //   }
+  // }
+}

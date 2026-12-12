@@ -1,0 +1,120 @@
+﻿# TASKS.md — ElfCourt AI
+
+Ordered work plan. Respect phase order; pick the next unchecked task unless the user redirects. Update checkboxes as work lands and append a matching `CHANGELOG.md` entry.
+
+**Deadline:** 14 December 2026, 06:00 PKT.
+**Progress:** 4/20 (20%) — Step 04 architecture/dependencies foundation complete (see notes).
+**Current focus:** Step 05 — Character Illustrations and Visual Assets. Remaining Phase 1 shell/env tasks still open below.
+
+---
+
+## Phase 0 â€” Foundation (done)
+
+- [x] Scaffold Next.js 16 App Router + TypeScript in `src/`.
+- [x] Enable Tailwind CSS v4 with the Turbopack loader.
+- [x] Enable strict TypeScript and `eslint-config-next`.
+- [x] Configure `cacheComponents` and `partialPrefetching`.
+- [x] Write planning and agent docs: `AGENTS.md`, `PROJECT.md`, `TASKS.md`, `DESIGN.md`, `API.md`, `CHANGELOG.md`.
+- [x] Add project-level OpenCode configuration (`opencode.jsonc`).
+- [x] Confirm `npm run dev` boots the starter page.
+
+---
+
+## Phase 1 — Dependencies and shell
+
+- [x] Install runtime dependencies: `zustand`, `zod`, `react-hook-form`, `@hookform/resolvers`, `framer-motion`, `groq-sdk`. (Verified in `package.json`; manually installed by user.)
+- [x] Shadcn UI configured for Tailwind v4 (`components.json` verified) and `src/lib/utils.ts` exports `cn()`. (Init/config verified; not re-run.)
+- [x] UI primitives present in `src/components/ui/`: `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `progress`, `select`, `separator`, `skeleton`, `slider`, `sonner`, `textarea`, `tooltip`. (Required set covered; extras also present.)
+- [ ] Add `.env.example` and local `.env.local` with `GROQ_API_KEY=...`; confirm `.env*` stays git-ignored. (`.gitignore` already ignores `.env*`; files not created.)
+- [ ] Remove unused starter assets/copy from `src/app/page.tsx` and `public/`. (Starter page copy replaced by neutral foundation placeholder; default SVGs still in `public/`.)
+- [x] Set real metadata (title, description, Open Graph) and theme color in `src/app/layout.tsx`. (Festive favicon/OG image still pending.)
+- [x] Add page fonts (display + body) with `next/font` and wire CSS variables (Fraunces, Caveat, Geist).
+- [x] Add `src/app/globals.css` design tokens from `DESIGN.md` (`@theme`) and a festive background.
+- [ ] Build server-rendered shell: header, tagline, footer, decorative background. (Foundation wrapper/components ready; shell not built.)
+- [ ] Optional: add a `typecheck` script (`tsc --noEmit`) to `package.json`.
+
+**Step 04 status:** Architecture/dependencies foundation complete and verified by lint/typecheck. Phase 1 shell/env cleanup items remain open above.
+
+---
+
+## Phase 2 â€” Contracts and AI layer
+
+- [ ] Define `giftRequestSchema` in `src/lib/schemas.ts` (name, interests, budget range, optional fields).
+- [ ] Define the AI response schemas (`aiCourtSchema`) and cross-field id checks; export inferred types.
+- [ ] Write `src/lib/prompts.ts` (server-only): system prompt, three elf personas, Santa instruction, strict JSON contract, `PROMPT_VERSION`.
+- [ ] Write `src/lib/groq.ts` (server-only): client init, JSON-mode call, timeout, one retry on invalid output, safe parser.
+- [ ] Add `src/lib/rate-limit.ts` (server-only): per-IP fixed window with typed result.
+- [ ] Implement `src/app/api/gifts/route.ts`: `POST` only, Zod validation, error mapping, `maxDuration = 30`.
+- [ ] Add structured, redacted server logging for failures (no prompts, no PII, no keys).
+- [ ] Verify no `runtime`/`dynamic`/`revalidate` exports were added.
+- [ ] Manual test the endpoint (curl or REST client) for success, invalid input, and forced failure.
+
+**Exit:** `/api/gifts` returns the documented shape for good input and typed errors for bad input.
+
+---
+
+## Phase 3 â€” Form and state
+
+- [ ] Create `src/stores/court-store.ts` with phase (`idle | submitting | debating | verdict | error`), brief, result, error, active speaker, and actions.
+- [ ] Build `gift-form.tsx` with React Hook Form + Zod; interests as add/remove chips; budget range control.
+- [ ] Wire submit â†’ store â†’ `fetch("/api/gifts")` â†’ phase transitions; abort duplicate submissions.
+- [ ] Map API error codes to friendly UI messages with a retry action.
+- [ ] Add loading skeleton and disable/announce the submit state.
+- [ ] Compose `src/app/page.tsx`: server shell + client form and court container.
+- [ ] Confirm the form is keyboard-only usable and announces errors.
+
+**Exit:** submitting a valid brief moves the UI into the debating phase with typed results.
+
+---
+
+## Phase 4 â€” Elf Court experience
+
+- [ ] Build `elf-card.tsx` with per-character tokens, portrait/initials, role label, and favored-gift line.
+- [ ] Build `debate-stage.tsx`: reveal Oliver â†’ Rosie â†’ Ziggy, then Santa, driven by store phase.
+- [ ] Add `use-debate-sequence.ts` to orchestrate timed beats and active speaker.
+- [ ] Build `santa-verdict.tsx`: winner gift, price, why-it-fits, runner-up, and short reason.
+- [ ] Show the full gift list with per-elf scores/votes and the winning highlight.
+- [ ] Add `snowfall.tsx` as a performance-safe decorative layer (CSS/transform only).
+- [ ] Add `aria-live` announcements for each speaker and the verdict.
+- [ ] Add reduced-motion fallback (fade/instant) and verify no layout shift.
+
+**Exit:** the full form â†’ debate â†’ verdict story plays smoothly on desktop and mobile.
+
+---
+
+## Phase 5 â€” Polish and QA
+
+- [ ] Verify layouts at 360 px, 768 px, and 1280 px; fix overflow and tap targets.
+- [ ] Audit contrast (AA), focus rings, labels, and heading order.
+- [ ] Finalize empty, loading, error, rate-limited, and retry states.
+- [ ] Add metadata/OG image and confirm favicon renders.
+- [ ] Run `npm run lint`, `npx tsc --noEmit`, and `npm run build`; fix all findings.
+- [ ] Run a timed demo dry run (target under ~2 minutes) and capture screenshots.
+- [ ] Update `TASKS.md` and `CHANGELOG.md`.
+
+**Exit:** production build passes; golden path is polished and rehearsed.
+
+---
+
+## Phase 6 â€” Deploy and submit
+
+- [ ] Push the repo to GitHub without `.env.local`.
+- [ ] Import the project into Vercel and set `GROQ_API_KEY` (Production + Preview).
+- [ ] Deploy and smoke-test the production URL (success + one error path).
+- [ ] Replace `README.md` with a real quickstart, architecture summary, and demo link.
+- [ ] Record/upload the demo and submit before **14 Dec 2026, 06:00 PKT**.
+
+**Exit:** live URL, working API key, and submission complete with time to spare.
+
+---
+
+## Cross-cutting checklist
+
+- [ ] No `any`, `@ts-ignore`, or silent `catch` blocks.
+- [ ] No server-only import reaches the client bundle.
+- [ ] No secrets in git, responses, or logs.
+- [ ] Every external boundary (request, AI output) is Zod-validated.
+- [ ] Reduced-motion and keyboard paths verified after UI changes.
+- [ ] `TASKS.md` checkboxes and `CHANGELOG.md` stay current.
+
+
