@@ -9,6 +9,6 @@
 } as const;
 
 export const GROQ_CONFIG = {
-  defaultModel: "llama-3.3-70b-versatile",
-  promptVersion: "1.0.0",
+  defaultModel: "openai/gpt-oss-20b",
+  promptVersion: "1.1.0",
 } as const;

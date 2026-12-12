@@ -5,7 +5,10 @@ interface SectionHeadingProps {
   title: string;
   description?: string;
   align?: "left" | "center";
+  tone?: "dark" | "light";
   className?: string;
+  titleClassName?: string;
+  descriptionClassName?: string;
 }
 
 export function SectionHeading({
@@ -13,8 +16,13 @@ export function SectionHeading({
   title,
   description,
   align = "left",
+  tone = "dark",
   className,
+  titleClassName,
+  descriptionClassName,
 }: SectionHeadingProps) {
+  const isDark = tone === "dark";
+
   return (
     <div
       className={cn(
@@ -24,15 +32,32 @@ export function SectionHeading({
       )}
     >
       {eyebrow ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-400">
+        <p
+          className={cn(
+            "text-xs font-semibold uppercase tracking-[0.16em]",
+            isDark ? "text-gold-400" : "text-[#8a5a12]",
+          )}
+        >
           {eyebrow}
         </p>
       ) : null}
-      <h2 className="font-display text-3xl font-semibold text-balance text-snow-50 sm:text-4xl">
+      <h2
+        className={cn(
+          "font-display text-3xl font-semibold text-balance sm:text-4xl lg:text-[2.75rem]",
+          isDark ? "text-snow-50" : "text-[#2c2118]",
+          titleClassName,
+        )}
+      >
         {title}
       </h2>
       {description ? (
-        <p className="max-w-2xl text-base leading-7 text-text-muted sm:text-lg">
+        <p
+          className={cn(
+            "max-w-2xl text-base leading-7 sm:text-lg",
+            isDark ? "text-text-muted" : "text-[#63574a]",
+            descriptionClassName,
+          )}
+        >
           {description}
         </p>
       ) : null}

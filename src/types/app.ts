@@ -1,4 +1,6 @@
-﻿export type ApplicationStep = "idle" | "submitting" | "debating" | "verdict" | "error";
+﻿import type { ImageAsset } from "@/lib/constants/assets";
+
+export type ApplicationStep = "idle" | "submitting" | "debating" | "verdict" | "error";
 
 export interface ElfCharacter {
   id: "oliver" | "rosie" | "ziggy";
@@ -10,6 +12,7 @@ export interface ElfCharacter {
   signatureLine: string;
   colorToken: string;
   secondaryColorToken: string;
+  image: ImageAsset & { id: "oliver" | "rosie" | "ziggy"; name: string };
 }
 
 export interface SantaCharacter {
@@ -21,4 +24,5 @@ export interface SantaCharacter {
   signatureLine: string;
   colorToken: string;
   secondaryColorToken: string;
+  image: ImageAsset & { id: "santa"; name: string };
 }

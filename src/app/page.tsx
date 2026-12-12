@@ -1,21 +1,21 @@
-﻿import { SectionHeading } from "@/components/common/section-heading";
-import { PageWrapper } from "@/components/layout/page-wrapper";
+﻿import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { HeroSection } from "@/components/home/hero-section";
+import { MeetTheElves } from "@/components/home/meet-the-elves";
+import { HowItWorks } from "@/components/home/how-it-works";
+import { FinalCta } from "@/components/home/final-cta";
 
 export default function Home() {
   return (
-    <PageWrapper className="relative overflow-hidden">
-      <main className="flex flex-1 flex-col justify-center gap-10">
-        <SectionHeading
-          eyebrow="ElfCourt AI"
-          title="Foundation ready for the court."
-          description="The project architecture, design tokens, and shared contracts are in place. The gift finder experience will be built in the next steps."
-        />
-        <div className="surface-card max-w-2xl p-6 sm:p-8">
-          <p className="text-sm leading-6 text-text-muted">
-            Next up: visual assets, the gift finder form, the elf debate, and Santa&apos;s verdict.
-          </p>
-        </div>
+    <div className="min-h-screen overflow-x-clip bg-bg text-text">
+      <Navbar />
+      <main id="main-content" className="flex-1">
+        <HeroSection />
+        <MeetTheElves />
+        <HowItWorks />
+        <FinalCta />
       </main>
-    </PageWrapper>
+      <Footer />
+    </div>
   );
 }
