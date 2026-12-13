@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCourtStore } from "@/store/court-store";
+import { useReducedMotion } from "framer-motion";
 
 interface UseDebatePlaybackReturn {
   isPlaying: boolean;
+  isPaused: boolean;
   currentIndex: number;
   progress: "speaker" | "verdict";
   startPlayback: () => void;
@@ -25,154 +27,139 @@ export function useDebatePlayback(): UseDebatePlaybackReturn {
     showVerdict,
   } = useCourtStore();
 
+  const reduceMotion = useReducedMotion();
+  const [isPaused, setIsPaused] = useState(false);
+
   // isPlaying is derived from court phase - playing when in debating phase
   const isPlaying = phase === "debating";
 
   // Progress tracking based on store state
   const progress: "speaker" | "verdict" =
-    currentDebateIndex >=
-      (giftResponse?.debate.length ?? 0) - 1
-      ? "verdict"
-      : "speaker";
+    currentDebateIndex >= (giftResponse?.debate.length ?? 0) - 1 ? "verdict" : "speaker";
 
-  // Timer refs for automatic progression
-  const timersRef = useRef<NodeJS.Timeout[]>([]);
+  // Timer ref for automatic progression
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Track last processed index to prevent duplicate processing
+  const lastProcessedIndexRef = useRef<number>(-1);
 
-  // Typewriter timer ref for the current turn's dialogue
-  const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
+  // Debate timing constants (ms)
+  const TURN_DISPLAY_TIME = reduceMotion ? 2000 : 4500; // Time to read each elf's argument
+  const OPENING_DELAY = reduceMotion ? 500 : 1200; // Initial delay before first elf
+  const TRANSITION_DELAY = reduceMotion ? 300 : 800; // Delay between elves
+  const VERDICT_DELAY = reduceMotion ? 500 : 1500; // Delay before showing verdict
 
-  // Automatic playback when entering debating phase
+  // Clear all timers helper
+  const clearTimers = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  // Automatic playback when entering debating phase or index changes
   useEffect(() => {
-    if (phase === "debating" && giftResponse) {
-      // Clear any existing timers
-      timersRef.current.forEach((t) => clearTimeout(t));
-      timersRef.current = [];
-      typewriterTimerRef.current = null;
+    if (phase !== "debating" || !giftResponse || isPaused) {
+      clearTimers();
+      return;
+    }
 
-      // Debate timing constants (ms)
-      const OPENING_DELAY = 800;
+    // Prevent duplicate processing of the same index
+    if (currentDebateIndex === lastProcessedIndexRef.current) {
+      return;
+    }
+    
+    lastProcessedIndexRef.current = currentDebateIndex;
 
-      // Start opening delay
-      const openingTimer = setTimeout(() => {}, OPENING_DELAY);
-      timersRef.current.push(openingTimer);
-
-      // Function to advance to next turn
-      const advanceToNext = () => {
-        if (!giftResponse) return;
-        const maxIndex = giftResponse.debate.length - 1;
-
-        if (currentDebateIndex < maxIndex) {
-          advanceDebate();
-        } else {
-          // Transition to verdict
+    // First turn gets opening delay, subsequent turns get transition + display time
+    const isFirstTurn = currentDebateIndex === 0;
+    const delay = isFirstTurn ? OPENING_DELAY : TRANSITION_DELAY;
+    
+    // Schedule the next turn after current turn's display time
+    clearTimers();
+    timerRef.current = setTimeout(() => {
+      if (!giftResponse) return;
+      
+      const maxIndex = giftResponse.debate.length - 1;
+      
+      if (currentDebateIndex < maxIndex) {
+        advanceDebate();
+      } else {
+        // All elves have spoken, show verdict after delay
+        timerRef.current = setTimeout(() => {
           showVerdict();
-        }
-      };
-
-      // Start with a small delay to let UI render
-      const startTimer = setTimeout(() => {
-        if (phase === "debating" && giftResponse) {
-          advanceToNext();
-        }
-      }, OPENING_DELAY);
-      timersRef.current.push(startTimer);
-    }
+        }, VERDICT_DELAY);
+      }
+    }, delay + TURN_DISPLAY_TIME);
 
     return () => {
-      timersRef.current.forEach((t) => clearTimeout(t));
-      timersRef.current = [];
-      if (typewriterTimerRef.current) {
-        clearTimeout(typewriterTimerRef.current);
-        typewriterTimerRef.current = null;
-      }
+      clearTimers();
     };
-  }, [phase, giftResponse, currentDebateIndex, advanceDebate, showVerdict]);
+  }, [phase, currentDebateIndex, giftResponse, isPaused, OPENING_DELAY, TRANSITION_DELAY, TURN_DISPLAY_TIME, VERDICT_DELAY, advanceDebate, showVerdict]);
 
-  // Clean up timers when gift response changes
+  // Clean up timers when gift response changes or component unmounts
   useEffect(() => {
-    if (!giftResponse) {
-      timersRef.current.forEach((t) => clearTimeout(t));
-      timersRef.current = [];
-      if (typewriterTimerRef.current) {
-        clearTimeout(typewriterTimerRef.current);
-        typewriterTimerRef.current = null;
-      }
-    }
     return () => {
-      timersRef.current.forEach((t) => clearTimeout(t));
-      timersRef.current = [];
-      if (typewriterTimerRef.current) {
-        clearTimeout(typewriterTimerRef.current);
-        typewriterTimerRef.current = null;
-      }
+      clearTimers();
     };
   }, [giftResponse]);
 
-  // When current debate index changes via store, reset typewriter
+  // Reset last processed index when replay happens
   useEffect(() => {
-    if (giftResponse && typewriterTimerRef.current) {
-      clearTimeout(typewriterTimerRef.current);
-      typewriterTimerRef.current = null;
+    if (currentDebateIndex === 0 && phase === "debating") {
+      lastProcessedIndexRef.current = -1;
     }
-  }, [currentDebateIndex, giftResponse]);
+  }, [currentDebateIndex, phase]);
 
   // Manual control: start/resume playback
   const startPlayback = () => {
-    // isPlaying is derived from phase, so changing phase to debating starts playback
+    setIsPaused(false);
   };
 
   // Manual control: pause playback - clears all timers
   const pausePlayback = () => {
-    timersRef.current.forEach((t) => clearTimeout(t));
-    timersRef.current = [];
-    if (typewriterTimerRef.current) {
-      clearTimeout(typewriterTimerRef.current);
-      typewriterTimerRef.current = null;
-    }
-    // isPlaying remains true since phase is still "debating"
-    // but no automatic advancement will occur
+    setIsPaused(true);
+    clearTimers();
   };
 
   // Manual control: resume playback - restart timers from current position
   const resumePlayback = () => {
-    // isPlaying is derived from phase - resuming means keeping phase as debating
-    // timers were already cleared by pause, so we need to restart them
-    // The opening delay will restart automatically when phase remains debating
+    setIsPaused(false);
+    // The useEffect will automatically schedule the next turn
   };
 
-  // Manual control: advance debate - reveals full text then advances
+  // Manual control: advance debate immediately
   const nextTurn = () => {
-    if (isPlaying) {
-      // First, if there's a typewriter in progress, wait for it to complete
-      // then advance to next turn
+    if (!isPlaying || !giftResponse) return;
+    
+    clearTimers();
+    const maxIndex = giftResponse.debate.length - 1;
+    
+    if (currentDebateIndex < maxIndex) {
       advanceDebate();
+    } else {
+      showVerdict();
     }
   };
 
   // Manual control: skip to verdict
   const skipToVerdict = () => {
-    if (isPlaying) {
-      // Clear all timers
-      timersRef.current.forEach((t) => clearTimeout(t));
-      timersRef.current = [];
-      if (typewriterTimerRef.current) {
-        clearTimeout(typewriterTimerRef.current);
-        typewriterTimerRef.current = null;
-      }
-      showVerdict();
-    }
+    if (!isPlaying) return;
+    clearTimers();
+    showVerdict();
   };
 
   // Manual control: replay debate
   const replayPlayback = () => {
-    if (isPlaying) {
-      replayDebate();
-      // Timers will be reset on next phase change
-    }
+    clearTimers();
+    setIsPaused(false);
+    lastProcessedIndexRef.current = -1;
+    replayDebate();
   };
 
   return {
     isPlaying,
+    isPaused,
     currentIndex: currentDebateIndex,
     progress,
     startPlayback,

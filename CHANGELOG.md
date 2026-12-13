@@ -2,6 +2,15 @@
 
 <!-- Append new entries directly below this comment. Keep newest first. -->
 
+## [Step 16-C - Restore Gift Finder submission flow] - 2026-12-13
+### Fixed
+- **Gift Finder submit:** the final button saves the validated brief and navigates immediately to `/courtroom`; the court starts the API request on arrival.
+- **Processing feedback:** the courtroom immediately shows all three elves preparing their cases, then starts the real debate when recommendations arrive; typed API failures offer retry in the courtroom.
+- **Duplicate requests:** a submit lock prevents repeated clicks or Enter presses from starting overlapping generation requests.
+
+### Verification
+- Typecheck, lint, and focused generation/API tests run for this fix.
+
 ## [Step 20-A - Documentation and submission preparation] - 2026-12-13
 ### Added
 - **`README.md` rewritten** as the project README: tagline, real character artwork, problem/solution, features, personalities, UX flow, stack, Mermaid architecture diagram, single-call multi-persona AI pipeline, folder structure, setup, testing commands, API contract, security, limitations, future work and hackathon details (repo URL; live demo pending).

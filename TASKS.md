@@ -201,8 +201,8 @@ Ordered work plan. Respect phase order; pick the next unchecked task unless the 
 ## Step 16 - Live AI integration (in progress)
 
 - [x] Step 16-A: typed frontend API client (`src/services/gift-finder-client.ts`, `gift-api-error.ts`) - `POST /api/gifts`, Zod request/response validation, `AbortController` + 35 s timeout, typed errors, `Retry-After`, no automatic retries. 19/19 API client tests.
-- [x] Step 16-B: `use-gift-generation` hook + controller, Gift Finder submission wired to the client, loading/error experiences, cancellation, explicit retry, stale-response protection, navigation to `/courtroom`. 11/11 generation controller tests.
-- [ ] Connect the frontend gift finder to the live `/api/gifts` endpoint. (Implemented in code; pending end-to-end browser verification.)
+- [x] Step 16-B: `use-gift-generation` hook + controller, Gift Finder submission wired to the client, loading/error experiences, cancellation, explicit retry, stale-response protection, and courtroom retry. 11/11 generation controller tests.
+- [x] Connect the frontend gift finder to the live `/api/gifts` endpoint; navigate immediately to the courtroom and start the debate when recommendations arrive.
 - [ ] Verify the production deployment and live AI responses.
 
 **Verification:** end-to-end browser verification of the live flow is pending.

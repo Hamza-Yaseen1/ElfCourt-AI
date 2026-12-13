@@ -30,7 +30,7 @@ export function FormNavigation({
       </div>
       {isLast ? (
         <Button type="submit" disabled={submitting} className="min-h-12 w-full rounded-full bg-holly-600 px-7 text-white hover:bg-holly-500 sm:w-auto">
-          {submitting ? "Checking..." : "Let the Elves Debate"}
+          {submitting ? "Opening the Court..." : "Let the Elves Debate"}
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </Button>
       ) : (

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -19,6 +20,7 @@ import { BudgetStep } from "./budget-step";
 import { PreferencesStep } from "./preferences-step";
 import { GiftSummary } from "./gift-summary";
 import { BACKGROUND_ASSETS } from "@/lib/constants/assets";
+import { useCourtStore } from "@/store/court-store";
 import { z } from "zod";
 
 type GiftRequestInput = z.input<typeof giftRequestSchema>;
@@ -39,12 +41,15 @@ const defaultValues: GiftRequestInput = {
 };
 
 export function GiftFinderForm() {
+  const router = useRouter();
   const reduce = useReducedMotion();
   const { step, draft, submittedRequest, setStep, nextStep, prevStep, updateDraft, toggleInterest, addCustomInterest, removeInterest, setSubmittedRequest, reset } =
     useGiftFinderStore();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const submitLockRef = useRef(false);
   const didMountRef = useRef(false);
 
   useEffect(() => {
@@ -114,29 +119,40 @@ export function GiftFinderForm() {
   }
 
   async function handleSubmit() {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
     setSubmitError(null);
-    const ok = await form.trigger(undefined, { shouldFocus: true });
-    if (!ok) {
-      const order: Array<{ step: 0 | 1 | 2 | 3; fields: (keyof GiftRequestInput)[] }> = [
-        { step: 0, fields: ["recipientName", "relationship"] },
-        { step: 1, fields: ["interests"] },
-        { step: 2, fields: ["budget"] },
-        { step: 3, fields: ["notes"] }, // Index 3: Additional Preferences + Review Summary, submits here
-      ];
-      for (const item of order) {
-        const valid = await form.trigger(item.fields);
-        if (!valid) { setStep(item.step); return; }
+    try {
+      const ok = await form.trigger(undefined, { shouldFocus: true });
+      if (!ok) {
+        const order: Array<{ step: 0 | 1 | 2 | 3; fields: (keyof GiftRequestInput)[] }> = [
+          { step: 0, fields: ["recipientName", "relationship"] },
+          { step: 1, fields: ["interests"] },
+          { step: 2, fields: ["budget"] },
+          { step: 3, fields: ["notes"] },
+        ];
+        for (const item of order) {
+          const valid = await form.trigger(item.fields);
+          if (!valid) { setStep(item.step); return; }
+        }
+        return;
       }
-      return;
+      const parsed = giftRequestSchema.safeParse(form.getValues());
+      if (!parsed.success) {
+        setSubmitError("Please fix the highlighted fields before continuing.");
+        return;
+      }
+      const data = parsed.data;
+      updateDraft({ ...data, relationship: data.relationship ?? "", notes: data.notes ?? "" });
+      const courtStore = useCourtStore.getState();
+      courtStore.startNewSearch();
+      courtStore.setSubmittedRequest(data);
+      router.push("/courtroom");
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
     }
-    const parsed = giftRequestSchema.safeParse(form.getValues());
-    if (!parsed.success) {
-      setSubmitError("Please fix the highlighted fields before continuing.");
-      return;
-    }
-    const data = parsed.data;
-    // Update draft; the generation hook internally sets submittedRequest on its own flow
-    updateDraft({ ...data, relationship: data.relationship ?? "", notes: data.notes ?? "" });
   }
 
   function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -186,6 +202,7 @@ export function GiftFinderForm() {
     },
     notes: v.notes ?? "",
   };
+  const formError = submitError;
 
   return (
     <main className="relative min-h-screen overflow-x-clip bg-[#f6efe2] text-ink-900">
@@ -311,11 +328,12 @@ export function GiftFinderForm() {
                   </motion.div>
                 </AnimatePresence>
 
-                {submitError ? <p className="mt-4 text-sm text-[#b04a4a]" role="alert">{submitError}</p> : null}
+                {formError ? <p className="mt-4 text-sm text-[#b04a4a]" role="alert">{formError}</p> : null}
 
                 <FormNavigation
                   canGoBack={step > 0}
                   isLast={step === 3}
+                  submitting={isSubmitting}
                   onBack={handleBack}
                   onNext={handleNext}
                 />

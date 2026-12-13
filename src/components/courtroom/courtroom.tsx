@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useCourtStore } from "@/store/court-store";
 import { useDebatePlayback } from "@/hooks/use-debate-playback";
+import { useGiftGeneration } from "@/hooks/use-gift-generation";
 import { CourtroomBackground } from "./courtroom-background";
 import { CourtroomHeader } from "./courtroom-header";
 import { CourtroomStage } from "./courtroom-stage";
@@ -23,13 +24,21 @@ export function Courtroom() {
   const submittedRequest = useCourtStore((s) => s.submittedRequest);
   const giftResponse = useCourtStore((s) => s.giftResponse);
   const showVerdict = useCourtStore((s) => s.showVerdict);
-  const retry = useCourtStore((s) => s.retry);
   const error = useCourtStore((s) => s.error);
+  const { generate, retry } = useGiftGeneration();
 
-  const { isPlaying, currentIndex, pausePlayback, resumePlayback, nextTurn, skipToVerdict, replayPlayback } = useDebatePlayback();
+  const { isPlaying, isPaused, currentIndex, pausePlayback, resumePlayback, nextTurn, skipToVerdict, replayPlayback } = useDebatePlayback();
 
   const rawTurn = useCourtStore((s) => s.giftResponse?.debate[s.currentDebateIndex]);
   const turn = phase === "verdict" ? undefined : rawTurn;
+
+  useEffect(() => {
+    if (phase !== "ready" || !submittedRequest || giftResponse) return;
+    const timer = window.setTimeout(() => {
+      void generate(submittedRequest);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [generate, giftResponse, phase, submittedRequest]);
 
   // Automatic playback when entering debating phase
   useEffect(() => {
@@ -38,12 +47,12 @@ export function Courtroom() {
     }
   }, [phase, giftResponse, isPlaying]);
 
-  if (phase === "loading") {
-    return <CourtroomLoading />;
+  if (phase === "loading" || (phase === "ready" && submittedRequest && !giftResponse)) {
+    return <CourtroomLoading recipientName={submittedRequest?.recipientName} />;
   }
 
   if (phase === "error") {
-    return <CourtroomError message={error} onRetry={retry} />;
+    return <CourtroomError message={error} onRetry={() => { void retry(); }} />;
   }
 
   if (!submittedRequest || !giftResponse) {
@@ -130,6 +139,7 @@ export function Courtroom() {
         <CourtroomControls
           phase={phase}
           isPlaying={isPlaying}
+          isPaused={isPaused}
           onNext={nextTurn}
           onPause={pausePlayback}
           onResume={resumePlayback}
