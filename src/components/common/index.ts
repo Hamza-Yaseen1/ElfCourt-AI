@@ -4,3 +4,6 @@ export * from "@/components/common/container";
 export * from "@/components/common/decorative-image";
 export * from "@/components/common/reveal";
 export * from "@/components/common/section-heading";
+export * from "@/components/common/festive-particles";
+export * from "@/components/common/confetti-celebration";
+export * from "@/components/common/sound-toggle";

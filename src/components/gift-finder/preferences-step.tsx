@@ -37,6 +37,12 @@ export function PreferencesStep({
           id="notes"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            // Prevent Enter key from submitting the form
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.stopPropagation();
+            }
+          }}
           maxLength={APP_CONFIG.maxNotesLength}
           placeholder="They already own headphones, love handmade gifts, and prefer practical things."
           aria-invalid={!!errorsafe(error)}

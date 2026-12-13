@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { Copy, Gift, PencilLine, RotateCcw, Share2 } from "lucide-react";
+import { Copy, Gift, Link, PencilLine, RotateCcw, Share2 } from "lucide-react";
 import type { GiftResponse } from "@/lib/validations/gift-response";
 import { buildSharePayload, buildVerdictText } from "./verdict-share";
 
@@ -81,18 +81,9 @@ export function VerdictActions({
                 Replay debate
               </button>
             ) : null}
-            {onStartNewSearch ? (
-              <button type="button" onClick={onStartNewSearch} className={secondaryButton}>
-                <Gift className="size-4" aria-hidden="true" />
-                Find another gift
-              </button>
-            ) : null}
-            {onEditDetails ? (
-              <button type="button" onClick={onEditDetails} className={secondaryButton}>
-                <PencilLine className="size-4" aria-hidden="true" />
-                Edit details
-              </button>
-            ) : null}
+           
+            
+            
           </div>
         ) : null}
       </div>

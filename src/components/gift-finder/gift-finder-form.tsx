@@ -99,6 +99,10 @@ export function GiftFinderForm() {
 
   async function handleNext() {
     setSubmitError(null);
+    
+    // Guard: Don't advance if already on last step
+    if (step >= 3) return;
+    
     const fields = stepsFields[step];
     const ok = await form.trigger(fields, { shouldFocus: true });
     if (!ok) return;
@@ -157,7 +161,11 @@ export function GiftFinderForm() {
 
   function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (step === 3) void handleSubmit();
+    e.stopPropagation();
+    // Only process on step 3
+    if (step !== 3) return;
+    // Allow submission
+    void handleSubmit();
   }
 
   function handleReset() {
@@ -261,7 +269,7 @@ export function GiftFinderForm() {
             <div ref={panelRef} tabIndex={-1} className="scroll-mt-24 rounded-[28px] border border-white/60 bg-[rgba(255,251,245,0.8)] p-5 shadow-[0_20px_60px_rgba(50,35,20,0.10)] backdrop-blur-xl outline-none sm:p-7">
               <FormProgress current={step} />
 
-              <form className="mt-6" onSubmit={handleFormSubmit} noValidate>
+              <form className="mt-6" onSubmit={handleFormSubmit} noValidate autoComplete="off">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={step} {...motionProps}>
                     {step === 0 && (

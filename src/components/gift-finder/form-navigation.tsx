@@ -16,6 +16,11 @@ export function FormNavigation({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    onNext();
+  };
+
   return (
     <div className="mt-8 flex flex-col-reverse gap-3 border-t border-[#d8e2d8] pt-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -34,7 +39,7 @@ export function FormNavigation({
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </Button>
       ) : (
-        <Button type="button" onClick={onNext} className="min-h-12 w-full rounded-full bg-[#1f5a43] px-7 text-white hover:bg-[#184a37] sm:w-auto">
+        <Button type="button" onClick={handleNext} className="min-h-12 w-full rounded-full bg-[#1f5a43] px-7 text-white hover:bg-[#184a37] sm:w-auto">
           Continue
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </Button>
