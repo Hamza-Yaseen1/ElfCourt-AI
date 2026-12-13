@@ -10,5 +10,5 @@
 
 export const GROQ_CONFIG = {
   defaultModel: "openai/gpt-oss-20b",
-  promptVersion: "1.1.0",
+  promptVersion: "1.3.0",
 } as const;

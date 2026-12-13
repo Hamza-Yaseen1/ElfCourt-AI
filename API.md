@@ -23,7 +23,7 @@ Other methods receive an automatic `405 Method Not Allowed` from Next.js.
 | Name | Scope | Notes |
 | --- | --- | --- |
 | `GROQ_API_KEY` | server only | Never `NEXT_PUBLIC_`, never logged |
-| `GROQ_MODEL` | server only | Default `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | server only | Default `openai/gpt-oss-20b` |
 | `PROMPT_VERSION` | server only | Bump when prompt text changes |
 
 The model name and prompt version are returned in `meta` for debugging and demo transparency.
@@ -87,7 +87,7 @@ Single chat completion, JSON mode, bounded output.
 
 ```ts
 const completion = await groq.chat.completions.create({
-  model: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+  model: process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
   temperature: 0.8,
   max_tokens: 1800,
   response_format: { type: "json_object" },
@@ -197,7 +197,7 @@ Groq returns this inner object. The server validates it, then adds `requestId`, 
     "runnerUpId": "gift-2"
   },
   "meta": {
-    "model": "llama-3.3-70b-versatile",
+    "model": "openai/gpt-oss-20b",
     "promptVersion": "1.0.0",
     "latencyMs": 2140
   }

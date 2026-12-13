@@ -15,6 +15,9 @@ export type GenerateGiftsResult = {
   status: 200;
 };
 
+/** Injectable completion function so tests can mock the provider without network calls. */
+export type CompletionFn = typeof createJsonCompletion;
+
 function pickRunnerUp(ai: AiCourtResult): string {
   const winner = ai.santa.giftId;
   const ranked = [...ai.gifts].sort((a, b) => {
@@ -41,6 +44,23 @@ function collectBudgetIssues(ai: AiCourtResult, request: GiftRequest): string[] 
   return issues;
 }
 
+function collectDebateIssues(ai: AiCourtResult): string[] {
+  if (ai.gifts.length < 3) return [];
+  const issues: string[] = [];
+  const advocated = new Map<string, string>();
+  for (const turn of ai.debate) {
+    const previousElf = advocated.get(turn.favoredGiftId);
+    if (previousElf) {
+      issues.push(
+        `${previousElf} and ${turn.elf} both advocated ${turn.favoredGiftId}; each elf must defend a different gift.`,
+      );
+    } else {
+      advocated.set(turn.favoredGiftId, turn.elf);
+    }
+  }
+  return issues;
+}
+
 export function composeGiftResponse(args: {
   ai: AiCourtResult;
   request: GiftRequest;
@@ -55,6 +75,16 @@ export function composeGiftResponse(args: {
       status: 502,
       code: "INVALID_MODEL_OUTPUT",
       message: "The gift court returned an inconsistent verdict. Please try again.",
+    });
+  }
+
+  const debateIssues = collectDebateIssues(ai);
+  if (debateIssues.length > 0) {
+    throw new ApiRouteError({
+      status: 502,
+      code: "INVALID_MODEL_OUTPUT",
+      message: "The elves must each defend a different gift.",
+      details: debateIssues.slice(0, 3).map((message) => ({ path: "debate", message })),
     });
   }
 
@@ -94,6 +124,36 @@ export function composeGiftResponse(args: {
   return parsed.data;
 }
 
+type Speaker = "oliver" | "rosie" | "ziggy" | "santa";
+
+/**
+ * Removes a redundant leading speaker label that matches the speaker themselves,
+ * e.g. "Rosie: Oliver, a keyboard is fine." -> "Oliver, a keyboard is fine."
+ * References to OTHER characters are preserved (only the speaker's own name is stripped).
+ */
+export function stripOwnSpeakerPrefix(text: string, speaker: Speaker): string {
+  const match = text.match(/^([A-Za-z]+)\s*:\s*/);
+  if (!match || match[1].toLowerCase() !== speaker) return text;
+  const rest = text.slice(match[0].length).trim();
+  return rest.length > 0 ? rest : text;
+}
+
+/** Deterministic dialogue cleanup, then re-validation with the existing schema. */
+export function normalizeAiCourtOutput(ai: AiCourtResult): AiCourtResult {
+  const normalized: AiCourtResult = {
+    ...ai,
+    debate: ai.debate.map((turn) => ({
+      ...turn,
+      argument: stripOwnSpeakerPrefix(turn.argument, turn.elf),
+    })),
+    santa: { ...ai.santa, reason: stripOwnSpeakerPrefix(ai.santa.reason, "santa") },
+  };
+  const parsed = aiCourtSchema.safeParse(normalized);
+  // Normalization only shortens strings; on the unexpected failure path keep the
+  // already-valid original rather than returning unvalidated data.
+  return parsed.success ? parsed.data : ai;
+}
+
 export function parseAiCourtOutput(content: string): AiCourtResult {
   let json: unknown;
   try {
@@ -120,7 +180,7 @@ export function parseAiCourtOutput(content: string): AiCourtResult {
       cause: parsed.error,
     });
   }
-  return parsed.data;
+  return normalizeAiCourtOutput(parsed.data);
 }
 
 function validationFeedback(error: unknown): string[] {
@@ -131,13 +191,38 @@ function validationFeedback(error: unknown): string[] {
   return ["Response did not match the required JSON schema."];
 }
 
-async function runGeneration(messages: GroqChatMessage[]): Promise<{ ai: AiCourtResult; model: string; totalTokens: number | null }> {
-  const completion = await createJsonCompletion({
+async function runGeneration(
+  messages: GroqChatMessage[],
+  complete: CompletionFn,
+): Promise<{ ai: AiCourtResult; model: string; totalTokens: number | null }> {
+  const completion = await complete({
     messages,
     temperature: 0.7,
     maxCompletionTokens: 1800,
   });
   return { ai: parseAiCourtOutput(completion.content), model: completion.model, totalTokens: completion.totalTokens };
+}
+
+/** Development-only diagnostics: safe metadata only (no prompts, PII, keys, or raw errors). */
+function logAttemptFailure(args: { attempt: number; durationMs: number; error: unknown }): void {
+  if (process.env.NODE_ENV !== "development") return;
+  const error = args.error;
+  const code = error instanceof ApiRouteError ? error.code : "INTERNAL_ERROR";
+  const status = error instanceof ApiRouteError ? error.status : undefined;
+  const issuePaths =
+    error instanceof ApiRouteError && error.details
+      ? [...new Set(error.details.map((detail) => detail.path))].slice(0, 8)
+      : [];
+  console.error(
+    JSON.stringify({
+      event: "ai.generation.attempt_failed",
+      attempt: args.attempt,
+      durationMs: args.durationMs,
+      code,
+      status: status ?? null,
+      issuePaths,
+    }),
+  );
 }
 
 /**
@@ -146,6 +231,14 @@ async function runGeneration(messages: GroqChatMessage[]): Promise<{ ai: AiCourt
  * the model output is invalid.
  */
 export async function generateGiftRecommendations(input: GiftRequest): Promise<GenerateGiftsResult> {
+  return generateGiftRecommendationsWithCompletion(input, createJsonCompletion);
+}
+
+/** Same flow with an injectable completion function (used by automated tests). */
+export async function generateGiftRecommendationsWithCompletion(
+  input: GiftRequest,
+  complete: CompletionFn,
+): Promise<GenerateGiftsResult> {
   const request = giftRequestSchema.parse(input); // defense-in-depth (route validates too)
   const started = Date.now();
   const requestId = crypto.randomUUID();
@@ -158,9 +251,21 @@ export async function generateGiftRecommendations(input: GiftRequest): Promise<G
     { role: "user", content: user },
   ];
 
+  let attempt = 0;
+  const runAttempt = async (messages: GroqChatMessage[]) => {
+    attempt += 1;
+    const attemptStarted = Date.now();
+    try {
+      return await runGeneration(messages, complete);
+    } catch (error) {
+      logAttemptFailure({ attempt, durationMs: Date.now() - attemptStarted, error });
+      throw error;
+    }
+  };
+
   let ai: AiCourtResult;
   try {
-    const first = await runGeneration(baseMessages);
+    const first = await runAttempt(baseMessages);
     ai = first.ai;
     model = first.model || model;
     // Deterministic checks happen inside compose; run them here to allow one corrective retry.
@@ -178,7 +283,11 @@ export async function generateGiftRecommendations(input: GiftRequest): Promise<G
         role: "user",
         content: buildCorrectionPrompt(validationFeedback(error)),
       };
-      const second = await runGeneration([...baseMessages, { role: "assistant", content: "(previous invalid JSON omitted)" }, correction]);
+      const second = await runAttempt([
+        ...baseMessages,
+        { role: "assistant", content: "(previous invalid JSON omitted)" },
+        correction,
+      ]);
       ai = second.ai;
       model = second.model || model;
     } else {

@@ -59,6 +59,17 @@ function statusOf(error: unknown): number | undefined {
   return typeof s === "number" ? s : undefined;
 }
 
+/** Reads the provider's error code from the SDK error body (e.g. json_validate_failed). */
+function providerErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const body = (error as { error?: unknown }).error;
+  if (typeof body !== "object" || body === null) return undefined;
+  const inner = (body as { error?: unknown }).error;
+  if (typeof inner !== "object" || inner === null) return undefined;
+  const code = (inner as { code?: unknown }).code;
+  return typeof code === "string" ? code : undefined;
+}
+
 export function mapGroqError(error: unknown): ApiRouteError {
   if (error instanceof ApiRouteError) return error;
   if (isAbortError(error)) {
@@ -86,6 +97,17 @@ export function mapGroqError(error: unknown): ApiRouteError {
       code: "RATE_LIMITED",
       message: "The gift court is busy right now. Please wait a moment and try again.",
       retryAfterSeconds: 30,
+      cause: error,
+    });
+  }
+  // Groq returns 400 when JSON mode output fails validation (json_validate_failed)
+  // or generation fails. That is invalid model output - retryable once - not an outage.
+  const providerCode = providerErrorCode(error);
+  if (status === 400 && (providerCode === "json_validate_failed" || providerCode === "failed_generation")) {
+    return new ApiRouteError({
+      status: 502,
+      code: "INVALID_MODEL_OUTPUT",
+      message: "The gift court returned an invalid response. Please try again.",
       cause: error,
     });
   }

@@ -88,4 +88,10 @@ export const BACKGROUND_ASSETS = {
     width: 1672,
     height: 941,
   },
+  courtroomBackground: {
+    src: "/images/courtroom-background.webp",
+    alt: "Vintage Christmas courtroom: green wall, wooden judge bench, three elves on stage, Christmas trees and lanterns.",
+    width: 1672,
+    height: 941,
+  },
 } as const satisfies Record<string, ImageAsset>;

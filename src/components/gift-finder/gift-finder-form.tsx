@@ -27,7 +27,7 @@ const stepsFields: Array<Array<keyof GiftRequestInput | "budget.min" | "budget.m
   ["recipientName", "relationship"],
   ["interests"],
   ["budget.min", "budget.max", "budget.currency"],
-  ["notes"],
+  ["notes"], // Index 3: Additional Preferences + Review Summary
 ];
 
 const defaultValues: GiftRequestInput = {
@@ -121,7 +121,7 @@ export function GiftFinderForm() {
         { step: 0, fields: ["recipientName", "relationship"] },
         { step: 1, fields: ["interests"] },
         { step: 2, fields: ["budget"] },
-        { step: 3, fields: ["notes"] },
+        { step: 3, fields: ["notes"] }, // Index 3: Additional Preferences + Review Summary, submits here
       ];
       for (const item of order) {
         const valid = await form.trigger(item.fields);
@@ -135,8 +135,8 @@ export function GiftFinderForm() {
       return;
     }
     const data = parsed.data;
+    // Update draft; the generation hook internally sets submittedRequest on its own flow
     updateDraft({ ...data, relationship: data.relationship ?? "", notes: data.notes ?? "" });
-    setSubmittedRequest(data);
   }
 
   function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {

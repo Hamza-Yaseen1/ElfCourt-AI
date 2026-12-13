@@ -18,6 +18,9 @@ function jsonResponse(body: unknown, status: number, extraHeaders?: HeadersInit)
   return Response.json(body, {
     status,
     headers: {
+      // Explicit UTF-8 so clients that default to Latin-1 (e.g. PowerShell 5.1
+      // without a charset) decode curly quotes/em dashes correctly.
+      "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       ...extraHeaders,
     },

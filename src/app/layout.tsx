@@ -24,25 +24,52 @@ const caveat = Caveat({
   weight: ["500", "600"],
 });
 
+const siteUrl =
+  process.env.SITE_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+    : undefined);
+
+function parseSiteUrl(value: string | undefined): URL | undefined {
+  if (!value) return undefined;
+  try {
+    return new URL(value);
+  } catch {
+    return undefined;
+  }
+}
+
+const socialDescription =
+  "Discover personalized Christmas gifts as three AI-powered elves debate their recommendations and Santa delivers the final verdict.";
+
 export const metadata: Metadata = {
+  // Without a site URL, Next.js falls back to localhost in development.
+  metadataBase: parseSiteUrl(siteUrl),
   title: {
-    default: "ElfCourt AI | Festive gift ideas with a verdict",
+    default: "ElfCourt AI — Three Elves Argue. Santa Decides.",
     template: "%s | ElfCourt AI",
   },
-  description:
-    "Tell ElfCourt AI about your recipient and budget. Three elves debate, and Santa delivers one thoughtful gift verdict.",
+  description: socialDescription,
   applicationName: "ElfCourt AI",
   openGraph: {
-    title: "ElfCourt AI",
-    description:
-      "A festive AI gift finder where three elves debate and Santa delivers the final verdict.",
+    title: "ElfCourt AI — Three Elves Argue. Santa Decides.",
+    description: socialDescription,
     type: "website",
+    siteName: "ElfCourt AI",
+    images: [
+      {
+        url: "/images/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "ElfCourt AI - three elves argue, Santa decides.",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ElfCourt AI",
-    description:
-      "Three elves debate. Santa decides. You get a thoughtful gift idea.",
+    title: "ElfCourt AI — Three Elves Argue. Santa Decides.",
+    description: socialDescription,
+    images: ["/images/og-image.jpg"],
   },
 };
 
