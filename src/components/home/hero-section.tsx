@@ -78,7 +78,8 @@ export function HeroSection() {
               </Link>
               <Link
                 href="/#meet-the-elves"
-                className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#163b2d]/18 bg-white/45 px-7 py-3.5 text-base font-semibold text-[#163b2d] backdrop-blur-md transition duration-200 hover:bg-white/65 sm:w-auto"
+                style={{ color: '#0b3d2e', backgroundColor: 'rgba(255, 255, 255, 0.9)' }}
+                className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#0b3d2e] px-7 py-3.5 text-base font-semibold backdrop-blur-md transition duration-200 hover:bg-white hover:border-[#0b3d2e]/50 sm:w-auto"
               >
                 Meet the Elves
                 <ArrowDown className="size-4 transition-transform duration-200 group-hover:translate-y-0.5" aria-hidden="true" />

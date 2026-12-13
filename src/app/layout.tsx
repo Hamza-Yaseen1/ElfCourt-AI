@@ -85,8 +85,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${caveat.variable} h-full`}
     >
-      <Navbar />
-      <body className="min-h-full bg-bg text-text antialiased">{children}</body>
+      <body className="min-h-full bg-bg text-text antialiased">
+        <Navbar />
+        {children}
+      </body>
     </html>
   );
 }

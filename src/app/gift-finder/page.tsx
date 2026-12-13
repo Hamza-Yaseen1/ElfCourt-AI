@@ -1,5 +1,4 @@
 ﻿import type { Metadata } from "next";
-import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { GiftFinderForm } from "@/components/gift-finder/gift-finder-form";
 
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
 export default function GiftFinderPage() {
   return (
     <>
-      <Navbar />
       <GiftFinderForm />
       <Footer />
     </>
