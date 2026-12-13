@@ -8,6 +8,7 @@ import { FinalCta } from "@/components/home/final-cta";
 export default function Home() {
   return (
     <div className="min-h-screen overflow-x-clip bg-bg text-text">
+      <br />
       <Navbar />
       <main id="main-content" className="flex-1">
         <HeroSection />
